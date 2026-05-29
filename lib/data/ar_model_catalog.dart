@@ -36,29 +36,19 @@ class ArModelCatalog {
     // ),
     // Uncomment after manual Sketchfab GLB import (see assets/models/robots/sketchfab/README.md):
     ArModelItem(
-      id: 'robotic_dog',
-      displayName: 'Robotic Dog',
-      assetPath: 'assets/models/robots/sketchfab/robotic_dog.glb',
+      id: 'mecha_robot',
+      displayName: 'Mecha Robot',
+      assetPath: 'assets/models/robots/sketchfab/mecha_robot.glb',
       defaultScale: 0.16,
     ),
+
     ArModelItem(
       id: 'another_robot',
       displayName: 'Another Robot',
-      assetPath: 'assets/models/robots/sketchfab/another_robot.glb',
-      defaultScale: 0.16,
-    ),
-    ArModelItem(
-      id: 'robot_character',
-      displayName: 'Robot Character',
       assetPath: 'assets/models/robots/sketchfab/robot_character.glb',
       defaultScale: 0.16,
     ),
-    // ArModelItem(
-    //   id: 'lagst_robot',
-    //   displayName: 'Lagst Robot',
-    //   assetPath: 'assets/models/robots/sketchfab/lagst_robot.glb',
-    //   defaultScale: 1.0,
-    // ),
+
     ArModelItem(
       id: 'brain_stem',
       displayName: 'Brain Mech',
@@ -71,17 +61,12 @@ class ArModelCatalog {
       assetPath: 'assets/models/robots/ion_drive.glb',
       defaultScale: 0.2,
     ),
-    ArModelItem(
-      id: 'michelle_mech',
-      displayName: 'Humanoid Bot',
-      assetPath: 'assets/models/robots/michelle_mech.glb',
-      defaultScale: 1.0,
-    ),
+
     ArModelItem(
       id: 'cyber_fox',
       displayName: 'Cyber Fox',
       assetPath: 'assets/models/robots/cyber_fox.glb',
-      defaultScale: 0.01,
+      defaultScale: 0.005,
     ),
     ArModelItem(
       id: 'aerial_mech',

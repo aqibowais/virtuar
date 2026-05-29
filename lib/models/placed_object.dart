@@ -7,10 +7,16 @@ class PlacedObject {
     required this.modelId,
     required this.node,
     required this.anchor,
+    required this.baseScale,
+    this.userScaleFactor = 1.0,
   });
 
   final String id;
   String modelId;
   ARNode node;
   ARPlaneAnchor anchor;
+  double baseScale;
+  double userScaleFactor;
+
+  double get effectiveScale => baseScale * userScaleFactor;
 }
