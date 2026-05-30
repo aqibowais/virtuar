@@ -15,6 +15,7 @@ class ModelDock extends StatelessWidget {
     required this.onModelSelected,
     required this.onObjectSelected,
     required this.onDeleteSelected,
+    required this.onScaleChanged,
   });
 
   final String selectedModelId;
@@ -24,6 +25,7 @@ class ModelDock extends StatelessWidget {
   final ValueChanged<String> onModelSelected;
   final ValueChanged<String> onObjectSelected;
   final VoidCallback onDeleteSelected;
+  final ValueChanged<double> onScaleChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -82,7 +84,7 @@ class ModelDock extends StatelessWidget {
                           Text(
                             selectedObject == null
                                 ? 'Tap a surface to add ${selectedModel.displayName}'
-                                : 'Pinch to resize · Drag to move · $selectedScalePercent%',
+                                : 'Drag to move · Rotate with two fingers · $selectedScalePercent%',
                             style: const TextStyle(
                               fontSize: 12,
                               color: Colors.white60,
@@ -92,16 +94,71 @@ class ModelDock extends StatelessWidget {
                       ),
                     ),
                     if (selectedObject != null)
-                      IconButton.filledTonal(
-                        onPressed: onDeleteSelected,
-                        style: IconButton.styleFrom(
-                          backgroundColor: Colors.red.withValues(alpha: 0.18),
-                          foregroundColor: Colors.redAccent,
-                        ),
-                        icon: const Icon(Icons.delete_outline, size: 20),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            onPressed: selectedObject.userScaleFactor > 0.25
+                                ? () => onScaleChanged(
+                                      (selectedObject!.userScaleFactor - 0.1)
+                                          .clamp(0.25, 4.0),
+                                    )
+                                : null,
+                            icon: const Icon(Icons.remove_circle_outline),
+                            color: VirtuarTheme.accent,
+                            tooltip: 'Shrink',
+                          ),
+                          IconButton(
+                            onPressed: selectedObject.userScaleFactor < 4.0
+                                ? () => onScaleChanged(
+                                      (selectedObject!.userScaleFactor + 0.1)
+                                          .clamp(0.25, 4.0),
+                                    )
+                                : null,
+                            icon: const Icon(Icons.add_circle_outline),
+                            color: VirtuarTheme.accent,
+                            tooltip: 'Enlarge',
+                          ),
+                          IconButton.filledTonal(
+                            onPressed: onDeleteSelected,
+                            style: IconButton.styleFrom(
+                              backgroundColor:
+                                  Colors.red.withValues(alpha: 0.18),
+                              foregroundColor: Colors.redAccent,
+                            ),
+                            icon: const Icon(Icons.delete_outline, size: 20),
+                          ),
+                        ],
                       ),
                   ],
                 ),
+                if (selectedObject != null) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const Icon(Icons.zoom_out_map,
+                          size: 16, color: Colors.white54),
+                      Expanded(
+                        child: Slider(
+                          value: selectedObject.userScaleFactor,
+                          min: 0.25,
+                          max: 4.0,
+                          divisions: 75,
+                          label: '$selectedScalePercent%',
+                          activeColor: VirtuarTheme.accent,
+                          onChanged: onScaleChanged,
+                        ),
+                      ),
+                      Text(
+                        '$selectedScalePercent%',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Colors.white70,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: 12),
                 SizedBox(
                   height: 44,

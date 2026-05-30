@@ -3,6 +3,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import 'screens/ar_session_screen.dart';
 import 'screens/permission_gate.dart';
+import 'screens/welcome_screen.dart';
 import 'theme/virtuar_theme.dart';
 
 void main() {
@@ -19,19 +20,58 @@ class VirtuarApp extends StatelessWidget {
       title: 'Virtuar',
       debugShowCheckedModeBanner: false,
       theme: VirtuarTheme.dark(),
-      home: const _AppBootstrap(),
+      home: const _AppShell(),
     );
   }
 }
 
-class _AppBootstrap extends StatefulWidget {
-  const _AppBootstrap();
+class _AppShell extends StatefulWidget {
+  const _AppShell();
 
   @override
-  State<_AppBootstrap> createState() => _AppBootstrapState();
+  State<_AppShell> createState() => _AppShellState();
 }
 
-class _AppBootstrapState extends State<_AppBootstrap> {
+class _AppShellState extends State<_AppShell> {
+  bool _showWelcome = true;
+  int _arSessionKey = 0;
+
+  void _enterAr() {
+    setState(() => _showWelcome = false);
+  }
+
+  void _exitAr() {
+    setState(() {
+      _showWelcome = true;
+      _arSessionKey++;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_showWelcome) {
+      return WelcomeScreen(onStart: _enterAr);
+    }
+    return _ArBootstrap(
+      key: ValueKey(_arSessionKey),
+      onExit: _exitAr,
+    );
+  }
+}
+
+class _ArBootstrap extends StatefulWidget {
+  const _ArBootstrap({
+    super.key,
+    required this.onExit,
+  });
+
+  final VoidCallback onExit;
+
+  @override
+  State<_ArBootstrap> createState() => _ArBootstrapState();
+}
+
+class _ArBootstrapState extends State<_ArBootstrap> {
   bool _checking = true;
   bool _cameraGranted = false;
 
@@ -70,6 +110,6 @@ class _AppBootstrapState extends State<_AppBootstrap> {
       return PermissionGate(onRetry: _ensureCamera);
     }
 
-    return const ArSessionScreen();
+    return ArSessionScreen(onExit: widget.onExit);
   }
 }

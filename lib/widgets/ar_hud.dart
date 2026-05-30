@@ -8,6 +8,7 @@ class ArHud extends StatelessWidget {
     required this.showPlanes,
     required this.onTogglePlanes,
     required this.onClearScene,
+    required this.onBack,
     required this.hasObjects,
     this.scanHint,
   });
@@ -15,6 +16,7 @@ class ArHud extends StatelessWidget {
   final bool showPlanes;
   final VoidCallback onTogglePlanes;
   final VoidCallback onClearScene;
+  final VoidCallback onBack;
   final bool hasObjects;
   final String? scanHint;
 
@@ -29,9 +31,13 @@ class ArHud extends StatelessWidget {
             child: Row(
               children: [
                 _GlassIconButton(
-                  icon: Icons.grid_4x4_rounded,
-                  selected: showPlanes,
-                  tooltip: 'Surface grid',
+                  icon: Icons.arrow_back_rounded,
+                  tooltip: 'Back to home',
+                  onPressed: onBack,
+                ),
+                const SizedBox(width: 4),
+                _GridToggleButton(
+                  showPlanes: showPlanes,
                   onPressed: onTogglePlanes,
                 ),
                 const Spacer(),
@@ -87,13 +93,11 @@ class _GlassIconButton extends StatelessWidget {
     required this.icon,
     required this.onPressed,
     this.tooltip,
-    this.selected = false,
   });
 
   final IconData icon;
   final VoidCallback? onPressed;
   final String? tooltip;
-  final bool selected;
 
   @override
   Widget build(BuildContext context) {
@@ -101,14 +105,46 @@ class _GlassIconButton extends StatelessWidget {
       onPressed: onPressed,
       tooltip: tooltip,
       style: IconButton.styleFrom(
-        backgroundColor: selected
-            ? VirtuarTheme.accent.withValues(alpha: 0.25)
-            : VirtuarTheme.surface.withValues(alpha: 0.82),
-        foregroundColor: selected ? VirtuarTheme.accent : Colors.white,
+        backgroundColor: VirtuarTheme.surface.withValues(alpha: 0.82),
+        foregroundColor: Colors.white,
         disabledBackgroundColor: VirtuarTheme.surface.withValues(alpha: 0.4),
         disabledForegroundColor: Colors.white38,
       ),
       icon: Icon(icon, size: 22),
+    );
+  }
+}
+
+class _GridToggleButton extends StatelessWidget {
+  const _GridToggleButton({
+    required this.showPlanes,
+    required this.onPressed,
+  });
+
+  final bool showPlanes;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      onPressed: onPressed,
+      tooltip: showPlanes ? 'Hide surface grid' : 'Show surface grid',
+      style: IconButton.styleFrom(
+        backgroundColor: showPlanes
+            ? VirtuarTheme.accent.withValues(alpha: 0.25)
+            : VirtuarTheme.surface.withValues(alpha: 0.82),
+        foregroundColor: showPlanes ? VirtuarTheme.accent : Colors.white54,
+      ),
+      icon: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 200),
+        transitionBuilder: (child, animation) =>
+            ScaleTransition(scale: animation, child: child),
+        child: Icon(
+          showPlanes ? Icons.grid_on_rounded : Icons.grid_off_rounded,
+          key: ValueKey(showPlanes),
+          size: 22,
+        ),
+      ),
     );
   }
 }

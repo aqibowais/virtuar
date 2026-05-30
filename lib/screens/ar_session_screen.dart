@@ -10,6 +10,7 @@ import 'package:ar_flutter_plugin_plus/models/ar_hittest_result.dart';
 import 'package:ar_flutter_plugin_plus/models/ar_node.dart';
 import 'package:ar_flutter_plugin_plus/widgets/ar_view.dart';
 import 'package:flutter/material.dart';
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:uuid/uuid.dart';
 import 'package:vector_math/vector_math_64.dart' as vm;
 
@@ -20,7 +21,12 @@ import '../widgets/ar_hud.dart';
 import '../widgets/model_dock.dart';
 
 class ArSessionScreen extends StatefulWidget {
-  const ArSessionScreen({super.key});
+  const ArSessionScreen({
+    super.key,
+    required this.onExit,
+  });
+
+  final VoidCallback onExit;
 
   @override
   State<ArSessionScreen> createState() => _ArSessionScreenState();
@@ -39,9 +45,6 @@ class _ArSessionScreenState extends State<ArSessionScreen> {
   bool _showPlanes = false;
   bool _showScanHint = true;
   bool _isPlacing = false;
-  double _pinchStartFactor = 1.0;
-  int _activePointers = 0;
-  bool _pinchActive = false;
 
   @override
   void dispose() {
@@ -50,7 +53,12 @@ class _ArSessionScreenState extends State<ArSessionScreen> {
     super.dispose();
   }
 
-  void _notifyUi() => _uiRevision.value++;
+  void _notifyUi() {
+    _uiRevision.value++;
+    if (mounted) {
+      setState(() {});
+    }
+  }
 
   PlacedObject? get _selectedObject {
     final id = _selectedObjectId;
@@ -113,9 +121,11 @@ class _ArSessionScreenState extends State<ArSessionScreen> {
   }
 
   Future<void> _togglePlanes() async {
-    _showPlanes = !_showPlanes;
+    if (_sessionManager == null) {
+      return;
+    }
+    setState(() => _showPlanes = !_showPlanes);
     await _applySessionSettings();
-    _notifyUi();
   }
 
   Future<void> _onPlaneOrPointTapped(List<ARHitTestResult> hits) async {
@@ -203,45 +213,16 @@ class _ArSessionScreenState extends State<ArSessionScreen> {
   void _applyScale(PlacedObject object, double userScaleFactor) {
     object.userScaleFactor = userScaleFactor.clamp(0.25, 4.0);
     object.node.scale = vm.Vector3.all(object.effectiveScale);
+    object.node.transformNotifier.value = object.node.transform;
     _notifyUi();
   }
 
-  void _onScaleStart(ScaleStartDetails details) {
+  void _onScaleChanged(double userScaleFactor) {
     final selected = _selectedObject;
     if (selected == null) {
       return;
     }
-    _pinchStartFactor = selected.userScaleFactor;
-  }
-
-  void _onScaleUpdate(ScaleUpdateDetails details) {
-    final selected = _selectedObject;
-    if (selected == null || !_pinchActive) {
-      return;
-    }
-    _applyScale(selected, _pinchStartFactor * details.scale);
-  }
-
-  void _onPointerDown(PointerDownEvent event) {
-    _activePointers++;
-    if (_activePointers >= 2 && _selectedObjectId != null) {
-      _pinchActive = true;
-      _pinchStartFactor = _selectedObject?.userScaleFactor ?? 1.0;
-    }
-  }
-
-  void _onPointerUp(PointerUpEvent event) {
-    _activePointers = (_activePointers - 1).clamp(0, 10);
-    if (_activePointers < 2) {
-      _pinchActive = false;
-    }
-  }
-
-  void _onPointerCancel(PointerCancelEvent event) {
-    _activePointers = (_activePointers - 1).clamp(0, 10);
-    if (_activePointers < 2) {
-      _pinchActive = false;
-    }
+    _applyScale(selected, userScaleFactor);
   }
 
   Future<void> _onModelSelected(String modelId) async {
@@ -320,42 +301,38 @@ class _ArSessionScreenState extends State<ArSessionScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
-      body: Listener(
-        onPointerDown: _onPointerDown,
-        onPointerUp: _onPointerUp,
-        onPointerCancel: _onPointerCancel,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            ARView(
-              onARViewCreated: _onArViewCreated,
-              planeDetectionConfig: PlaneDetectionConfig.horizontal,
-            ),
-            if (_selectedObjectId != null)
-              IgnorePointer(
-                ignoring: !_pinchActive,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.translucent,
-                  onScaleStart: _onScaleStart,
-                  onScaleUpdate: _onScaleUpdate,
-                ),
-              ),
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: ArHud(
-                showPlanes: _showPlanes,
-                onTogglePlanes: _togglePlanes,
-                onClearScene: _resetScene,
-                hasObjects: _placedObjects.isNotEmpty,
-                scanHint: _showScanHint
-                    ? 'Scan a flat surface, then tap to place'
-                    : null,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          ARView(
+            onARViewCreated: _onArViewCreated,
+            planeDetectionConfig: PlaneDetectionConfig.horizontal,
+          ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: PointerInterceptor(
+              child: ListenableBuilder(
+                listenable: _uiRevision,
+                builder: (context, _) {
+                  return ArHud(
+                    showPlanes: _showPlanes,
+                    onTogglePlanes: _togglePlanes,
+                    onClearScene: _resetScene,
+                    onBack: widget.onExit,
+                    hasObjects: _placedObjects.isNotEmpty,
+                    scanHint: _showScanHint
+                        ? 'Scan a flat surface, then tap to place'
+                        : null,
+                  );
+                },
               ),
             ),
-            Align(
-              alignment: Alignment.bottomCenter,
+          ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: PointerInterceptor(
               child: ListenableBuilder(
                 listenable: _uiRevision,
                 builder: (context, _) {
@@ -370,13 +347,14 @@ class _ArSessionScreenState extends State<ArSessionScreen> {
                       _notifyUi();
                     },
                     onDeleteSelected: _deleteSelected,
+                    onScaleChanged: _onScaleChanged,
                   );
                 },
               ),
             ),
+          ),
           ],
         ),
-      ),
     );
   }
 }
